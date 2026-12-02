@@ -39,19 +39,10 @@
 #ifndef PERFECT_RANDOM_HPP
 #define PERFECT_RANDOM_HPP
 
-#include <cstddef>
-#include <cstdint>
 #include <istream>
 #include <ostream>
 #include <random>
-#include <algorithm>
 #include <cassert>
-#include <sstream>
-#include <vector>
-#include <iostream>
-#include <limits>
-#include <type_traits>
-#include <memory>
 #undef min
 #undef max
 
