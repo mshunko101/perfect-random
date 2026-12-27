@@ -42,6 +42,7 @@
 #include <istream>
 #include <ostream>
 #include <random>
+#include <memory>
 #include <cassert>
 #undef min
 #undef max
