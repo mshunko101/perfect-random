@@ -7,6 +7,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Rand++", "Rand++.vcxproj", 
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "cpp_tests", "..\..\tests\cpp_tests\cpp_tests.vcxproj", "{7CF70C3D-9681-43FD-9A71-2A235F07B24C}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Showcase", "..\showcase\showcase.vcxproj", "{155841A7-A896-48D2-8AAC-5A76FB0C370A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -31,6 +33,14 @@ Global
 		{7CF70C3D-9681-43FD-9A71-2A235F07B24C}.Release|x64.Build.0 = Release|x64
 		{7CF70C3D-9681-43FD-9A71-2A235F07B24C}.Release|x86.ActiveCfg = Release|Win32
 		{7CF70C3D-9681-43FD-9A71-2A235F07B24C}.Release|x86.Build.0 = Release|Win32
+		{155841A7-A896-48D2-8AAC-5A76FB0C370A}.Debug|x64.ActiveCfg = Debug|x64
+		{155841A7-A896-48D2-8AAC-5A76FB0C370A}.Debug|x64.Build.0 = Debug|x64
+		{155841A7-A896-48D2-8AAC-5A76FB0C370A}.Debug|x86.ActiveCfg = Debug|Win32
+		{155841A7-A896-48D2-8AAC-5A76FB0C370A}.Debug|x86.Build.0 = Debug|Win32
+		{155841A7-A896-48D2-8AAC-5A76FB0C370A}.Release|x64.ActiveCfg = Release|x64
+		{155841A7-A896-48D2-8AAC-5A76FB0C370A}.Release|x64.Build.0 = Release|x64
+		{155841A7-A896-48D2-8AAC-5A76FB0C370A}.Release|x86.ActiveCfg = Release|Win32
+		{155841A7-A896-48D2-8AAC-5A76FB0C370A}.Release|x86.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
