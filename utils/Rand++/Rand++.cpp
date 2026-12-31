@@ -476,7 +476,7 @@ static INT_PTR CALLBACK AboutDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM)
         SetDlgItemTextW(hDlg, IDC_ABOUT_TEXT,
             L"Генератор псевдослучайных чисел на основе каскадной модели.\r\n"
             L"Автор: Шунько Михаил Геннадьевич\r\n"
-            L"Проект: «Каскадная модель развёртки» (2021–2026)\r\n\r\n"
+            L"Проект: «Каскадная модель развёртки» (2021–2027)\r\n\r\n"
             L"https://гарчан.бел\r\n");
         return TRUE;
     case WM_COMMAND:
