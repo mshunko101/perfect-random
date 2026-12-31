@@ -19,6 +19,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include "Resource.h"
 #include "../../versions/crypto-non-crypto/perfect_random.hpp"
 
 #define ID_VIEW_HIST   400
@@ -29,8 +30,9 @@ static HMENU g_menuView;
 static HWND   g_hwnd;
 static HFONT  g_font, g_fontB, g_fontS, g_fontLbl;
 static HMENU  g_menuGen, g_menuBin;
+static HINSTANCE g_hInst;
 static void text_xy(HDC hdc, int x, int y, const wchar_t* s);
-
+static INT_PTR CALLBACK AboutDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM);
 
  /* ================= 1. ГЕНЕРАТОРЫ (плагины) ================= */
 
@@ -100,8 +102,8 @@ static unsigned pcg_raw(void* p) {
 
 /* --- cascade_prng / cascade_prng64 ------------------------------ */
 /*  Состояние каскада живёт в статике: seed/сброс выполняет seed().  */
-static perfect_random::cascade_prng   g_c31(42);
-static perfect_random::cascade_prng64 g_c61(42);
+static perfect_random::cascade_prng   g_c31(40);
+static perfect_random::cascade_prng64 g_c61(40);
 
 static void c31_init(void*, unsigned s) { g_c31.seed((std::uint64_t)s); }
 static double c31_next01(void*) {
@@ -210,6 +212,8 @@ static void model_stats(const Model* m, Stats* st) {
         }
     }
 }
+
+
 
 
 /* ============ 2.5 ШУМОВАЯ КАРТА (битовый тест «на глаз») ============ */
@@ -335,6 +339,7 @@ static Feature g_features[] = {
 #define ID_RESET     301
 #define ID_FASTER    302
 #define ID_SLOWER    303
+#define ID_ABOUT     304
 
 static const int    g_binsOpts[] = { 5, 10, 20, 50, 100 };
 static const unsigned g_speeds[] = { 2000, 20000, 200000 };
@@ -381,6 +386,7 @@ static void build_menu(HWND hwnd) {
     AppendMenuW(bar, MF_POPUP, (UINT_PTR)g_menuBin, L"Интервалы");
     AppendMenuW(bar, MF_POPUP, (UINT_PTR)mRun, L"Работа");
     AppendMenuW(bar, MF_POPUP, (UINT_PTR)g_menuView, L"Вид");
+    AppendMenuW(bar, MF_POPUP, ID_ABOUT, L"О программе");
     SetMenu(hwnd, bar);
 }
 
@@ -633,6 +639,11 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             noise_alloc(g_noiseSizes[id - ID_NOISE_FIRST]);
             CheckMenuRadioItem(g_menuView, ID_NOISE_FIRST, ID_NOISE_FIRST + 2, id, MF_BYCOMMAND);
         } 
+        else if (id == ID_ABOUT)
+        {
+            DialogBox(g_hInst, MAKEINTRESOURCEW(IDD_ABOUTBOX), hwnd, AboutDlgProc);
+            return TRUE;
+        }
         InvalidateRect(hwnd, NULL, FALSE);
         return 0;
     }
@@ -674,7 +685,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR cmd, int show) {
     wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
     wc.lpszClassName = L"FreqHistClass";
     RegisterClassW(&wc);
-
+    g_hInst = hInst;
     g_hwnd = CreateWindowExW(0, wc.lpszClassName,
         L"Частотная диаграмма выпадения случайных чисел",
         WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 1020, 580,
@@ -687,6 +698,25 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR cmd, int show) {
         DispatchMessageW(&m);
     }
     return (int)m.wParam;
+}
+
+static INT_PTR CALLBACK AboutDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM) {
+    switch (msg) {
+    case WM_INITDIALOG:
+        SetDlgItemTextW(hDlg, IDC_ABOUT_TEXT,
+            L"Генератор псевдослучайных чисел на основе каскадной модели.\r\n"
+            L"Автор: Шунько Михаил Геннадьевич\r\n"
+            L"Проект: «Каскадная модель развёртки» (2021–2026)\r\n\r\n"
+            L"https://гарчан.бел\r\n");
+        return TRUE;
+    case WM_COMMAND:
+        if (LOWORD(wParam) == IDOK || LOWORD(wParam) == IDCANCEL) {
+            EndDialog(hDlg, LOWORD(wParam));
+            return TRUE;
+        }
+        break;
+    }
+    return FALSE;
 }
 
 /* ============================================================
