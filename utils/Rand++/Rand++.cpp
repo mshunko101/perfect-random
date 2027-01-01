@@ -281,15 +281,21 @@ static int FloatPrecision(Container c) {
 
 static bool GenerateCore(const GenParams& p, std::wstring& errMsg,
     std::function<void(size_t, double)> progressFn = nullptr) {
-
+    uint64_t raw;
     if (p.serie_count == 0) { errMsg = L"count";     return false; }
     if (!(p.serie_min < p.serie_max)) { errMsg = L"minmax"; return false; }
 
-    // Ширина вывода против ширины движка
-    const uint32_t ebits = EngineBits(p.engine);
+    // «Бит на число» = 0 означает пустое/некорректное поле
+    if (p.out_bits == 0) { errMsg = L"bits"; return false; }
 
-    // Ширина вывода против контейнера
+    // Ширина вывода против ширины движка
+    uint32_t ebits = EngineBits(p.engine);
+
+    // Ширина вывода против контейнера: «лишние» биты гасятся автоматически
+    uint32_t obits = p.out_bits;
+    if (obits > ebits) obits = ebits;
     const uint32_t ccap = ContainerCapBits(p.container);
+    if (obits > ccap) obits = ccap;
 
     // Диапазон против контейнера
     const bool is_int = (int)p.container <= (int)Container::U64;
@@ -327,9 +333,9 @@ static bool GenerateCore(const GenParams& p, std::wstring& errMsg,
     };
 
     const long double lo = p.serie_min, hi = p.serie_max;
-    const long double denom_int  = (long double)(((unsigned long long)1 << p.out_bits) - 1);
-    const long double denom_frac = ldexpl(1.0L, (int)p.out_bits);
-    const int shift = (p.out_bits < ebits) ? (int)(ebits - p.out_bits) : 0;
+    const long double denom_int  = (long double)(((unsigned long long)1 << obits) - 1);
+    const long double denom_frac = ldexpl(1.0L, (int)obits);
+    const int shift = (obits < ebits) ? (int)(ebits - obits) : 0;
 
     // --- Binary mode ---
     if (p.binary_format) {
@@ -337,7 +343,7 @@ static bool GenerateCore(const GenParams& p, std::wstring& errMsg,
         if (!file.is_open()) { errMsg = L"file"; return false; }
 
         for (size_t i = 0; i < p.serie_count; ++i) {
-            uint64_t raw = gen.next_raw();
+            raw = gen.next_raw();
             uint64_t k = shift ? (raw >> shift) : raw;
 
             if (is_int) {
@@ -400,7 +406,7 @@ static bool GenerateCore(const GenParams& p, std::wstring& errMsg,
             file << std::fixed << std::setprecision(FloatPrecision(p.container));
 
         for (size_t i = 0; i < p.serie_count; ++i) {
-            uint64_t raw = gen.next_raw();
+            raw = gen.next_raw();
             uint64_t k = shift ? (raw >> shift) : raw;
 
             if (is_int) {
@@ -673,7 +679,6 @@ static INT_PTR CALLBACK RandDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM l
 
         CheckRadioButton(hDlg, IDC_TYPE_TEXT, IDC_TYPE_BINARY, IDC_TYPE_BINARY);
         CheckRadioButton(hDlg, IDC_CONT_U8, IDC_CONT_F80, IDC_CONT_U32);
-        SetDlgItemInt(hDlg, IDC_BITS_EDIT, 31, FALSE);
         SetDlgItemTextW(hDlg, IDC_SPEED_LABEL, L"");
         UpdateUIState(hDlg);
         return TRUE;
@@ -700,6 +705,24 @@ static INT_PTR CALLBACK RandDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM l
                 UpdateUIState(hDlg);
             return TRUE;
 
+        case IDC_TYPE_TEXT: case IDC_TYPE_BINARY: {
+            const bool bin = IsDlgButtonChecked(hDlg, IDC_TYPE_BINARY) == BST_CHECKED;
+            wchar_t fbuf[256];
+            GetDlgItemTextW(hDlg, IDC_SERIE_FILENAME, fbuf, 256);
+            std::wstring fname = fbuf;
+            if (!fname.empty()) {
+                size_t dot = fname.find_last_of(L'.');
+                const bool has_ext = (dot != std::wstring::npos && dot != 0 &&
+                    fname.find_last_of(L"\\") < dot);
+                if (has_ext)
+                    fname = fname.substr(0, dot) + (bin ? L".bin" : L".txt");
+                else
+                    fname += (bin ? L".bin" : L".txt");
+                SetDlgItemTextW(hDlg, IDC_SERIE_FILENAME, fname.c_str());
+            }
+            return TRUE;
+        }
+
         case IDC_CONT_U8: case IDC_CONT_U16: case IDC_CONT_U32:
         case IDC_CONT_U64: case IDC_CONT_F32: case IDC_CONT_F64: case IDC_CONT_F80:
             return TRUE;
@@ -715,10 +738,10 @@ static INT_PTR CALLBACK RandDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM l
             GetDlgItemTextW(hDlg, IDC_CRYPTO_SEED1, buf, 256);
             p->seed1 = wcstoull(buf, nullptr, 10);
 
-            GetDlgItemTextW(hDlg, IDC_CRYPTO_SEED1, buf, 256);
+            GetDlgItemTextW(hDlg, IDC_CRYPTO_SEED2, buf, 256);
             p->seed2 = wcstoull(buf, nullptr, 10);
 
-            GetDlgItemTextW(hDlg, IDC_CRYPTO_SEED1, buf, 256);
+            GetDlgItemTextW(hDlg, IDC_CRYPTO_SEED3, buf, 256);
             p->seed3 = wcstoull(buf, nullptr, 10);
 
             GetDlgItemTextW(hDlg, IDC_SERIES_COUNT, buf, 256);
@@ -731,15 +754,30 @@ static INT_PTR CALLBACK RandDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM l
             p->serie_max = wcstold(buf, nullptr);
 
             GetDlgItemTextW(hDlg, IDC_SERIE_FILENAME, buf, 256);
-            p->filename = GetExecutableDirectory() + L"\\" + buf;
-
             p->binary_format = IsDlgButtonChecked(hDlg, IDC_TYPE_BINARY) == BST_CHECKED;
+
+            std::wstring fname = buf;
+            if (fname.empty())
+                fname = L"output";
+            // Абсолютный путь (C:\... или \\...) дополняем только именем
+            const bool is_abs = (fname.size() >= 2 && fname[1] == L':') || (fname.size() >= 1 && (fname[0] == L'\\' || fname[0] == L'/'));
+            if (!is_abs)
+                fname = GetExecutableDirectory() + L"\\" + fname;
+            // Расширение соответствует выбранному формату: .txt / .bin
+            size_t dot = fname.find_last_of(L'.');
+            const bool has_ext = (dot != std::wstring::npos && dot != 0 &&
+                fname.find_last_of(L"\\") < dot);
+            if (has_ext)
+                fname = fname.substr(0, dot) + (p->binary_format ? L".bin" : L".txt");
+            else
+                fname += (p->binary_format ? L".bin" : L".txt");
+            p->filename = fname;
 
             int sel = (int)SendDlgItemMessageW(hDlg, IDC_ENGINE_LIST, CB_GETCURSEL, 0, 0);
             if (sel < 0) sel = 0;
             p->engine = (EngineType)sel;
 
-            p->out_bits = GetDlgItemInt(hDlg, IDC_BITS_EDIT, nullptr, FALSE);
+            p->out_bits = EngineBits(p->engine);
 
             int c = 0;
             for (int idc = IDC_CONT_U8; idc <= IDC_CONT_F80; ++idc)
